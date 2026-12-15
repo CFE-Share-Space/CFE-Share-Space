@@ -18,6 +18,10 @@ st.title("CFE starter")
 st.caption("Offline demo — nothing is sent to Panoptes" if demo else "Live Panoptes connection")
 if not demo:
     authenticate(config)
+if "last_receipt" in st.session_state:
+    with st.expander("Last server receipt", expanded=True):
+        st.json(st.session_state.last_receipt)
+
 api = Panoptes(config, st.session_state.get("token"))
 workflow = {"id": "demo-workflow", "version": "1.0"}
 
@@ -66,37 +70,42 @@ else:
         st.info("Add a viewer for this subject's media type")
 if not demo and not config["allowLiveSubmission"]:
     st.info("Preview only. Enable allowLiveSubmission when ready to write real classifications.")
-answer = st.radio("Does this subject match your criterion?", ("yes", "no"), index=None, key="answer")
-if st.session_state.get("uncertain"):
-    st.warning("Submission outcome is unknown. Check classification records before retrying to avoid duplicates.")
-    if st.button("I checked; allow another attempt"):
-        st.session_state.uncertain = False
-        st.rerun()
-if st.button("Submit answer", disabled=answer is None or st.session_state.get("uncertain", False) or (not demo and not config["allowLiveSubmission"])):
-    payload = classification(config, workflow, subject, answer, st.session_state.started)
-    if demo:
-        st.session_state.last_payload = payload
-        st.success("Demo answer recorded locally; nothing sent to Panoptes")
-    else:
-        try:
-            receipt = api.request("classifications", payload)
-        except Exception:
-            st.session_state.uncertain = True
-            st.rerun()
-        else:
-            st.session_state.last_payload = payload
-            st.session_state.last_receipt = receipt
-            st.session_state.pop("subject", None)
-            st.session_state.pop("answer", None)
-            st.session_state.pop("started", None)
-            st.session_state.accepted = True
-            st.rerun()
-if st.session_state.pop("accepted", False):
-    st.success("Previous classification accepted")
-if "last_payload" in st.session_state:
-    with st.expander("Last classification payload"):
-        st.json(st.session_state.last_payload)
 
-if "last_receipt" in st.session_state:
-    with st.expander("Last server receipt", expanded=True):
-        st.json(st.session_state.last_receipt)
+
+@st.fragment
+def task_controls():
+    answer = st.radio("Does this subject match your criterion?", ("yes", "no"), index=None, key=f"answer_{st.session_state.get('answer_generation', 0)}")
+    if st.session_state.get("uncertain"):
+        st.warning("Submission outcome is unknown. Check classification records before retrying to avoid duplicates.")
+        if st.button("I checked; allow another attempt"):
+            st.session_state.uncertain = False
+            st.rerun(scope="app")
+    if st.button("Submit answer", disabled=answer is None or st.session_state.get("uncertain", False) or (not demo and not config["allowLiveSubmission"])):
+        payload = classification(config, workflow, subject, answer, st.session_state.started)
+        if demo:
+            st.session_state.last_payload = payload
+            st.session_state.answer_generation = st.session_state.get("answer_generation", 0) + 1
+            st.session_state.accepted = True
+            st.rerun(scope="app")
+        else:
+            try:
+                receipt = api.request("classifications", payload)
+            except Exception:
+                st.session_state.uncertain = True
+                st.rerun(scope="app")
+            else:
+                st.session_state.last_payload = payload
+                st.session_state.last_receipt = receipt
+                st.session_state.pop("subject", None)
+                st.session_state.answer_generation = st.session_state.get("answer_generation", 0) + 1
+                st.session_state.pop("started", None)
+                st.session_state.accepted = True
+                st.rerun(scope="app")
+    if st.session_state.pop("accepted", False):
+        st.success("Demo answer recorded locally; nothing sent to Panoptes" if demo else "Previous classification accepted")
+    if "last_payload" in st.session_state:
+        with st.expander("Last classification payload"):
+            st.json(st.session_state.last_payload)
+
+
+task_controls()
