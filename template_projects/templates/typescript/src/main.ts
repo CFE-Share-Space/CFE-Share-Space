@@ -4,7 +4,7 @@ import { callback, token, login, logout } from './auth.ts';
 import './style.css';
 const config: Config = configData;
 const app = document.querySelector<HTMLElement>('#app')!;
-app.innerHTML = `<h1>CFE starter</h1><p id="mode"></p><button id="login">Sign in with Zooniverse</button> <button id="logout">Sign out</button><ul id="status"></ul><p id="message" role="status"></p><img id="subject" alt="Current subject"><p id="subject-id"></p><form><fieldset disabled><legend>Does this subject match your criterion?</legend><label><input type="radio" name="answer" value="yes" required> Yes</label> <label><input type="radio" name="answer" value="no"> No</label><p><button>Submit answer</button></p></fieldset></form><details><summary>Last classification payload</summary><pre></pre></details>`;
+app.innerHTML = `<h1>CFE starter</h1><p id="mode"></p><button id="login">Sign in with Zooniverse</button> <button id="logout">Sign out</button><p id="auth-help"></p><ul id="status"></ul><p id="message" role="status"></p><img id="subject" alt="Current subject"><p id="subject-id"></p><form><fieldset disabled><legend>Does this subject match your criterion?</legend><label><input type="radio" name="answer" value="yes" required> Yes</label> <label><input type="radio" name="answer" value="no"> No</label><p><button>Submit answer</button></p></fieldset></form><details><summary>Last classification payload</summary><pre></pre></details><details open><summary>Last server receipt</summary><pre id="receipt">No live classification submitted.</pre></details>`;
 const message = document.querySelector<HTMLElement>('#message')!;
 const status = document.querySelector<HTMLUListElement>('#status')!;
 const form = document.querySelector('form')!;
@@ -21,7 +21,8 @@ function display() {
   image.hidden = !url;
   if (url) { const parsed = new URL(url, location.href); if (!['https:', 'http:'].includes(parsed.protocol)) throw new Error('Unsupported media URL'); image.src = parsed.href; }
   document.querySelector('#subject-id')!.textContent = `Subject: ${subject.id}${url ? '' : ' — add a viewer for this media type'}`;
-  started = new Date().toISOString(); form.reset(); fieldset.disabled = !demo && !config.allowLiveSubmission;
+  started = new Date().toISOString(); form.reset(); fieldset.disabled = false;
+  document.querySelector<HTMLButtonElement>('form button')!.disabled = !demo && !config.allowLiveSubmission;
 }
 async function next() {
   const data = await api.request(`subjects/queued?workflow_id=${encodeURIComponent(workflow.id)}&page_size=1`);
@@ -34,6 +35,9 @@ async function init() {
   document.querySelector('#mode')!.textContent = demo ? 'Offline demo — answers stay in this browser.' : 'Live Panoptes connection';
   document.querySelector<HTMLButtonElement>('#login')!.disabled = demo || !config.oauthClientId || !config.oauthRedirectUri;
   document.querySelector<HTMLButtonElement>('#logout')!.disabled = !api.token;
+  document.querySelector('#auth-help')!.textContent = demo ? 'Sign-in is unavailable in the offline demo.'
+    : !config.oauthClientId || !config.oauthRedirectUri ? 'Anonymous mode. Configure OAuth to enable Zooniverse sign-in; see README.'
+    : 'Sign-in opens Zooniverse. Enter your credentials there and return to this same tab.';
   if (demo) {
     for (const label of ['Panoptes API', 'Project', 'Workflow', 'Subject set', 'Subject queue']) report(label, 'local fixture; live connection not tested');
     report('Authentication', 'anonymous demo'); display(); return;
@@ -48,10 +52,18 @@ async function init() {
     if (String(set.links.project) !== config.projectId) throw new Error('Subject set belongs to another project');
     report('Subject set', 'connected (queue remains workflow controlled)');
   } else report('Subject set', 'not configured; workflow queue is used');
-  if (api.token) { await api.request('me'); report('Authentication', 'signed in'); } else report('Authentication', 'anonymous');
+  if (api.token) {
+    const me = await api.request('me');
+    const user = me.users?.[0];
+    report('Authentication', `signed in as ${user?.login || user?.display_name || 'Zooniverse user'}`);
+  } else report('Authentication', 'anonymous — use Sign in with Zooniverse to log in');
   await next(); report('Subject queue', 'request succeeded');
-  if (!config.allowLiveSubmission) message.textContent = 'Preview only. Enable allowLiveSubmission when ready to write real classifications.';
+  if (!config.allowLiveSubmission) message.textContent = 'Preview only — you can select an answer, but submission is disabled. Enable allowLiveSubmission in the project configuration to submit classifications.';
 }
+form.addEventListener('change', () => {
+  const answer = String(new FormData(form).get('answer') || '');
+  document.querySelector('pre')!.textContent = JSON.stringify(classification(config, workflow, subject, answer, started), null, 2);
+});
 form.addEventListener('submit', async event => {
   event.preventDefault(); fieldset.disabled = true;
   const answer = String(new FormData(form).get('answer') || document.querySelector<HTMLInputElement>('input:checked')?.value || '');
@@ -61,7 +73,9 @@ form.addEventListener('submit', async event => {
     document.querySelector('pre')!.textContent = JSON.stringify(payload, null, 2);
     if (!demo) {
       if (!config.allowLiveSubmission) throw new Error('Live submission is disabled');
-      api.token = token(); await api.request('classifications', payload);
+      api.token = token();
+      const result = await api.request('classifications', payload);
+      document.querySelector('#receipt')!.textContent = JSON.stringify(result, null, 2);
     }
     submitted = true; message.textContent = demo ? 'Demo answer recorded locally; nothing sent to Panoptes.' : 'Classification accepted.';
     if (demo) display(); else await next();
@@ -70,6 +84,8 @@ form.addEventListener('submit', async event => {
     if (!submitted) fieldset.disabled = false;
   }
 });
-document.querySelector('#login')!.addEventListener('click', () => login(config));
+document.querySelector('#login')!.addEventListener('click', () => {
+  try { login(config); } catch (error) { message.textContent = String(error); }
+});
 document.querySelector('#logout')!.addEventListener('click', logout);
 init().catch(error => { report('Connection', `failed — ${String(error)}`); message.textContent = String(error); fieldset.disabled = true; });

@@ -79,12 +79,13 @@ if st.button("Submit answer", disabled=answer is None or st.session_state.get("u
         st.success("Demo answer recorded locally; nothing sent to Panoptes")
     else:
         try:
-            api.request("classifications", payload)
+            receipt = api.request("classifications", payload)
         except Exception:
             st.session_state.uncertain = True
             st.rerun()
         else:
             st.session_state.last_payload = payload
+            st.session_state.last_receipt = receipt
             st.session_state.pop("subject", None)
             st.session_state.pop("answer", None)
             st.session_state.pop("started", None)
@@ -95,3 +96,7 @@ if st.session_state.pop("accepted", False):
 if "last_payload" in st.session_state:
     with st.expander("Last classification payload"):
         st.json(st.session_state.last_payload)
+
+if "last_receipt" in st.session_state:
+    with st.expander("Last server receipt", expanded=True):
+        st.json(st.session_state.last_receipt)

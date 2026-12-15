@@ -4,3 +4,5 @@ dist/
 __pycache__/
 .streamlit/secrets.toml
 config.local.json
+
+readback-evidence-*.json

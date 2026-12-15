@@ -16,7 +16,7 @@ Classification metadata includes the fetched workflow version, start/end timesta
 
 ## Authentication limits
 
-Anonymous access is the default. The browser starter implements the implicit redirect flow used by Cosmic Canvas, with state verification, fragment removal and expiring tab-scoped token storage. This is a compatibility baseline; production use requires Zooniverse confirmation. Authorization code with PKCE is the preferred future direction once Panoptes support and token-endpoint CORS are verified. Browser storage is accessible to script: avoid untrusted scripts and HTML injection.
+Anonymous access is the default. The browser starter implements the implicit redirect flow used by Cosmic Canvas, with state verification, fragment removal and expiring tab-scoped token storage. This flow passed manual browser login and account-linked classification at http://localhost:3002/ using the existing Cosmic Canvas public client. Other callbacks and production deployment require their own validation. Authorization code with PKCE is the preferred future direction once Panoptes support and token-endpoint CORS are verified. Browser storage is accessible to script: avoid untrusted scripts and HTML injection.
 
 The Python starter exchanges authorization codes server-side with a client secret in Streamlit secrets. OAuth state is bound to a Streamlit session and expires after ten minutes; lost sessions fail closed. Tokens remain in per-session memory, expire, and are cleared locally at logout. Neither starter implements token refresh or server-side revocation. A logout clears local credentials; it does not sign the volunteer out of Zooniverse itself.
 
@@ -27,4 +27,9 @@ The Python starter exchanges authorization codes server-side with a client secre
 - Cosmic Canvas clone: queue, static hosting, implicit OAuth and classification lifecycle. Its README's authorization-code claim differs from its actual implicit implementation. The checked-out branch uses JavaScript/jQuery.
 - SJH time-distance clone: Streamlit lifecycle and server-side OAuth. Task-specific plotting dependencies and hard-coded workflow version were removed.
 
-No source credentials or project-specific task code are redistributed in the starters.
+No source passwords, tokens, client secrets or project-specific task code are redistributed in the starters.
+
+
+## Receipt and readback
+
+Both UIs retain the server response separately from the submitted payload so the classification ID is available for exact readback. The optional scripts/verify_classification.py helper in each copy uses official local Python-client login and the project-scoped GET route. It checks project/workflow links, the starter annotation schema, optional expected answer and optional links.user against /api/me. A public browser token does not imply classification-read scope. The backend serializer omits completed; the helper does not invent this flag. Evidence files contain selected record fields only and are gitignored.
