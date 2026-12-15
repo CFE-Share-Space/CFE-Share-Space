@@ -11,7 +11,8 @@
 
 ## Before recommending authenticated public launches
 
-- [ ] Validate client registrations, redirect URLs, scopes and anonymous/authenticated POSTs with Zooniverse and a dedicated test project.
+- [x] Validate TypeScript localhost OAuth, anonymous/authenticated POSTs, backend readback and account association on a dedicated project (2026-12-15).
+- [ ] Repeat acceptance for deployed callbacks, staging and Streamlit OAuth.
 - [ ] Verify authorization code + PKCE and token endpoint CORS for static hosting; replace implicit flow when supported.
 - [ ] Robust Streamlit OAuth session continuity across redirects, refreshes and replicas, using a vetted callback/session mechanism.
 - [ ] Browser end-to-end coverage of auth callbacks, failed/uncertain POSTs, queue exhaustion and deployed URL paths.
@@ -47,3 +48,7 @@ FastAPI plus a TypeScript UI is useful for protected credentials, large server-s
 TypeScript contract test and production build passed with Node 26.3.0, TypeScript 5.9 and Vite 8.3.8. Python contract tests and a Streamlit AppTest launch/Yes submission passed with Python 3.14.5 and Streamlit 1.67.0. Hosted deployment, OAuth and live classification submission were not exercised. Supported lower runtime versions still need CI validation.
 
 npm audit reports a high-severity picomatch ReDoS advisory (GHSA-fc5q-39xc-vjpf) propagated through Vite's development tooling. The registry's latest picomatch is 4.0.7 and remains affected. Track the upstream fix; avoid exposing the development server publicly. This dependency is not shipped as application JavaScript in the static build.
+
+## Verification on 2026-12-15
+
+The independent TypeScript test copy passed manual live acceptance, including browser OAuth at http://localhost:3002/ and account association via backend readback. See [the evidence and lessons](TESTING_LESSONS.md). Earlier 2026-11-17 results and dependency audit above describe that earlier snapshot. Updated shared templates passed six TypeScript contract/OAuth tests, four TypeScript readback-helper tests, six Python contract/readback tests, and a TypeScript production build. A Streamlit AppTest exercised offline answer submission and mocked live receipt retention; no automated live POSTs are used.

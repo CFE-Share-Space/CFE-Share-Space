@@ -17,11 +17,28 @@ Open the localhost URL printed by Streamlit. Copy `config.example.json` to `conf
 
 ## Connect to Panoptes
 
-Keep mode=demo to work offline: all connection indicators explicitly identify fixtures, and answers never leave the app. In mode=live set environment (production or staging), projectId and workflowId as strings. Optionally set subjectSetId to check that resource; it does not constrain the workflow queue. Live failures are shown as failures, never disguised as fixture success. The workflow must belong to your project and have suitable queued subjects.
+Keep mode=demo to work offline: all connection indicators explicitly identify fixtures, and answers never leave the app. In mode=live set environment (production or staging), **numeric projectId and workflowId as strings** (not a project URL). Optionally set subjectSetId to check that resource; it does not constrain the workflow queue. Live failures are shown as failures, never disguised as fixture success. The workflow must belong to your project and have suitable queued subjects.
 
-Leave allowLiveSubmission=false to preview. Set it to true only when ready to submit actual classifications. Yes/No produces `[{"task":"cfe","value":{"schema_version":1,"answer":"yes"}}]`. This custom task key is independent of workflow task definitions. Downstream analysis must understand this schema. The fetched workflow version is included in metadata.
+Before connecting, open your workflow in Zooniverse Project Builder, attach the uploaded subject set to the workflow, and save. Confirm the workflow is active. Uploading images into a project subject set is not enough: that set must be linked to the workflow. Setting subjectSetId in this app only checks access; it does not create the link.
 
-Optional sign-in requires oauthClientId, oauthRedirectUri and oauthScope approved for your deployment by Zooniverse. Client IDs from example projects are not portable registrations. Never collect volunteer passwords. Sign-out clears local tokens; expired tokens require signing in again. Default access is anonymous.
+Leave allowLiveSubmission=false to preview: Yes/No selection remains available while Submit is disabled. Set it to true when ready to submit actual classifications to the dedicated test workflow. Keep it enabled during ongoing manual testing unless you choose to disable it. Yes/No produces `[{"task":"cfe","value":{"schema_version":1,"answer":"yes"}}]`. This custom task key is independent of workflow task definitions. Downstream analysis must understand this schema. The fetched workflow version is included in metadata.
+
+Streamlit OAuth has not yet passed manual acceptance. Unlike the tested TypeScript localhost implicit flow, this starter uses server-side authorization-code exchange and requires its own registration/configuration. Optional sign-in requires oauthClientId, oauthRedirectUri and oauthScope approved for your deployment by Zooniverse. Client IDs from example projects are not portable registrations. Never collect volunteer passwords. Sign-out clears local tokens; expired tokens require signing in again. Default access is anonymous.
+
+## Verify a saved classification
+
+After a manual submission, retain the classification ID from **Last server receipt**. The receipt is separate from the payload preview. To read the exact saved record, install the official Python client in a local virtual environment (Python 3.11+):
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install panoptes-client
+python scripts/verify_classification.py CLASSIFICATION_ID --answer yes
+```
+
+Replace CLASSIFICATION_ID with the numeric receipt ID and choose the answer you submitted. Add `--verify-account` for a signed-in submission to check that links.user matches the account used for readback. Omit it for an anonymous submission. The script prompts locally for your username and hidden password; no credentials belong in chat, config, browser bundles or command arguments. It uses the configured environment/project/workflow and saves a gitignored readback-evidence-ID.json. Use a project-owner/editor account. Custom tasks require adapting the helper's starter annotation validation.
+
+Readback uses /api/classifications/project, which allows project editors to retrieve volunteer and anonymous records. A direct /api/classifications/ID lookup can return 404 for an anonymous record even after successful owner login. The backend omits completed from its serialized response; its absence is not a login or validation failure. Verify saved annotations and links rather than assuming every submitted field is returned.
 
 ## Customize with an agent
 
