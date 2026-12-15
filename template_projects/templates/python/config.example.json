@@ -5,7 +5,8 @@
   "workflowId": "",
   "subjectSetId": "",
   "allowLiveSubmission": false,
-  "oauthClientId": "",
-  "oauthRedirectUri": "",
-  "oauthScope": "public"
+  "oauthClientId": "EZTV_9hbbrlVWIdHuE_wiub8vtkXJCKiay1V0HfXzpQ",
+  "oauthRedirectUri": "http://localhost:3002/",
+  "oauthScope": "public",
+  "oauthFlow": "implicit-localhost"
 }
