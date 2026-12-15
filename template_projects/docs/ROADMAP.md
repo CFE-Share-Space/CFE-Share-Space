@@ -12,7 +12,8 @@
 ## Before recommending authenticated public launches
 
 - [x] Validate TypeScript localhost OAuth, anonymous/authenticated POSTs, backend readback and account association on a dedicated project (2026-12-15).
-- [ ] Repeat acceptance for deployed callbacks, staging and Streamlit OAuth.
+- [x] Validate Streamlit localhost OAuth, queued-subject loading, manual submission, backend readback and account association (2026-12-15).
+- [ ] Repeat acceptance for deployed callbacks and staging.
 - [ ] Verify authorization code + PKCE and token endpoint CORS for static hosting; replace implicit flow when supported.
 - [ ] Robust Streamlit OAuth session continuity across redirects, refreshes and replicas, using a vetted callback/session mechanism.
 - [ ] Browser end-to-end coverage of auth callbacks, failed/uncertain POSTs, queue exhaustion and deployed URL paths.
@@ -52,3 +53,10 @@ npm audit reports a high-severity picomatch ReDoS advisory (GHSA-fc5q-39xc-vjpf)
 ## Verification on 2026-12-15
 
 The independent TypeScript test copy passed manual live acceptance, including browser OAuth at http://localhost:3002/ and account association via backend readback. See [the evidence and lessons](TESTING_LESSONS.md). Earlier 2026-11-17 results and dependency audit above describe that earlier snapshot. Updated shared templates passed six TypeScript contract/OAuth tests, four TypeScript readback-helper tests, six Python contract/readback tests, and a TypeScript production build. A Streamlit AppTest exercised offline answer submission and mocked live receipt retention; no automated live POSTs are used.
+
+
+## Streamlit acceptance on 2026-12-15
+
+The independent Streamlit test copy passed signed-in classification and project-owner readback for classification 800693528, answer yes, subject 127875003; links.user 2696777 matched tdonlon. The localhost public-client flow reused the TypeScript registration, with Streamlit on port 8501 and its callback receiver on port 3002. No new registration or client secret was needed.
+
+The Streamlit fix adds automatic original-session login completion and callback-tab closing, fragment-based task controls, answer reset after success, and receipts visible before queue failures. Offline tests cover state/expiry/replay, callback delivery, answer-only request counts and success/failure state. These checks do not send live classifications. Hosted authorization-code/session continuity, browser-specific tab closing and deployment remain separate acceptance work.
