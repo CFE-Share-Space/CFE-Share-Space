@@ -6,8 +6,10 @@ project and workflow. Each subject has one JPEG image.
 ## Files
 
 - `cat01.jpg` through `cat15.jpg`: the supplied `test_subjects/cat1.jpg` through
-  `cat15.jpg`, renamed in numeric order. Image bytes, dimensions and metadata
-  are preserved; the images have not been resized or recompressed.
+  `cat15.jpg`, renamed in numeric order. Each image is 250 × 250 pixels.
+  After applying EXIF orientation, the longer side is center-cropped to match
+  the shorter side, then the square is resized with Lanczos resampling and
+  saved as an RGB JPEG at quality 90. Images are not stretched or padded.
 - `manifest.csv`: one row per image, with a stable local `subject_id` and a
   `filename` column identifying the image to upload. Local subject IDs are
   labels, not Panoptes resource IDs.
